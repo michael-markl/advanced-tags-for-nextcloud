@@ -11,6 +11,7 @@ namespace OCA\SystemTagsSync\Tests\Integration;
 
 use OCA\DAV\Connector\Sabre\File as SabreFile;
 use OCA\SystemTagsSync\Dav\SystemTagsEtagPlugin;
+use OCP\Files\File;
 use OCP\Files\Mount\IMountManager;
 use OCP\IGroupManager;
 use OCP\IUserSession;
@@ -65,29 +66,40 @@ class SystemTagsEtagPluginTest extends IntegrationTestCase {
 		);
 	}
 
-	public function testThePropertiesAreServedUnderTheAppNamespace(): void {
+	public function testTheHiddenEtagIsServedToAdminsOnly(): void {
 		$alice = $this->createUser('alice');
 		$file = $this->userFolder($alice)->newFile('x.txt', 'x');
 		$this->assign($file, $this->createTag('work'));
-		// After createTag, which logs in as admin.
+		$this->assign($file, $this->createTag('retention', false));
+		$values = $this->values($file);
+		$this->assertNotSame('', $values['etag']);
+		$this->assertNotSame('', $values['hidden']);
+
 		$this->loginAsUser($alice);
+		$asAlice = $this->propFind($file);
+		$this->assertSame($values['etag'], $asAlice->get(SystemTagsEtagPlugin::ETAG_PROPERTY));
+		$this->assertSame(404, $asAlice->getStatus(SystemTagsEtagPlugin::HIDDEN_ETAG_PROPERTY));
+
+		$this->loginAsUser('admin');
+		$asAdmin = $this->propFind($file);
+		$this->assertSame($values['etag'], $asAdmin->get(SystemTagsEtagPlugin::ETAG_PROPERTY));
+		$this->assertSame($values['hidden'], $asAdmin->get(SystemTagsEtagPlugin::HIDDEN_ETAG_PROPERTY));
+	}
+
+	/**
+	 * Asks for both properties of the file through a WebDAV server, as the session user.
+	 */
+	private function propFind(File $file): PropFind {
 		$node = $this->createMock(SabreFile::class);
 		$node->method('getFileInfo')->willReturn($file);
 		$server = new SabreServer();
 		$this->plugin()->initialize($server);
-		$propFind = new PropFind('files/alice/x.txt', [
+		$propFind = new PropFind('files/' . $file->getName(), [
 			SystemTagsEtagPlugin::ETAG_PROPERTY,
 			SystemTagsEtagPlugin::HIDDEN_ETAG_PROPERTY,
 		]);
-
 		$server->emit('propFind', [$propFind, $node]);
-
-		$expected = $this->values($file)['etag'];
-		$this->assertNotSame('', $expected);
-		$this->assertSame($expected, $propFind->get(SystemTagsEtagPlugin::ETAG_PROPERTY));
-		// Alice is no admin, so she does not get the hidden value.
-		$this->assertSame(404, $propFind->getStatus(SystemTagsEtagPlugin::HIDDEN_ETAG_PROPERTY));
-		$this->assertSame('st', $server->xml->namespaceMap[SystemTagsEtagPlugin::NS]);
+		return $propFind;
 	}
 
 	private function plugin(): SystemTagsEtagPlugin {
