@@ -1,7 +1,8 @@
-# Personal tags for Nextcloud
+# Advanced tags for Nextcloud
 
-Personal file tags for Nextcloud, synchronized with Finder tags on macOS and
-`user.xdg.tags` on Linux, plus sync support for Nextcloud's collaborative system tags.
+Tags for Nextcloud files that reach the desktop: personal file tags, synchronized with
+Finder tags on macOS and `user.xdg.tags` on Linux, and sync support for Nextcloud's
+collaborative system tags.
 
 The project has three components:
 
