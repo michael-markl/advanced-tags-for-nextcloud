@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""End-to-end test of personal tag synchronization between nextcloudcmd and a real server.
+"""End-to-end test of personal tag synchronization between tagscloudcmd and a real server.
 
-Runs nextcloudcmd (with --personal-tags) against a Nextcloud server that has the personal tags
+Runs tagscloudcmd (with --personal-tags) against a Nextcloud server that has the personal tags
 app enabled, changes tags on both sides, and checks the result through the app's OCS API and
 the user.xdg.tags extended attribute. Linux only.
 
@@ -13,7 +13,7 @@ Environment:
   NC_PASSWORD   the user's password
   NC_ADMIN_USER, NC_ADMIN_PASSWORD
                 an admin, who creates system tags and synchronizes hidden ones
-  NEXTCLOUDCMD  command that runs nextcloudcmd, split on spaces (e.g. a `docker run ...` prefix)
+  TAGSCLOUDCMD  command that runs tagscloudcmd, split on spaces (e.g. a `docker run ...` prefix)
   E2E_WORKDIR   directory for the local sync folders
 """
 
@@ -33,7 +33,7 @@ NC_USER = os.environ["NC_USER"]
 NC_PASSWORD = os.environ["NC_PASSWORD"]
 NC_ADMIN_USER = os.environ["NC_ADMIN_USER"]
 NC_ADMIN_PASSWORD = os.environ["NC_ADMIN_PASSWORD"]
-NEXTCLOUDCMD = shlex.split(os.environ["NEXTCLOUDCMD"])
+TAGSCLOUDCMD = shlex.split(os.environ["TAGSCLOUDCMD"])
 WORKDIR = os.environ["E2E_WORKDIR"]
 
 TAG_ATTRIBUTE = "user.xdg.tags"
@@ -161,16 +161,16 @@ def set_local_tags(folder, path, tags):
 
 def sync(folder, flags=("--personal-tags",), user=USER):
     os.makedirs(folder, exist_ok=True)
-    command = NEXTCLOUDCMD + ["--non-interactive", *flags, "-u", user[0], "-p", user[1], folder, NC_URL]
+    command = TAGSCLOUDCMD + ["--non-interactive", *flags, "-u", user[0], "-p", user[1], folder, NC_URL]
     result = subprocess.run(command, capture_output=True, text=True)
     log = result.stdout + result.stderr
     if result.returncode != 0:
         print(log[-20000:])
-        raise Failure(f"nextcloudcmd failed with exit code {result.returncode}")
+        raise Failure(f"tagscloudcmd failed with exit code {result.returncode}")
     for flag, warning in (("--personal-tags", "Personal tags are not synchronized"), ("--shared-tags", "Shared tags are not synchronized")):
         if flag in flags and warning in log:
             print(log[-20000:])
-            raise Failure(f"nextcloudcmd did not enable {flag}")
+            raise Failure(f"tagscloudcmd did not enable {flag}")
     return log
 
 

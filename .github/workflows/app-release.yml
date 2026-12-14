@@ -1,0 +1,225 @@
+# SPDX-FileCopyrightText: 2026 Personal tags contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Releases one of the Nextcloud apps from main: builds the archive of the version in its
+# appinfo/info.xml, checks it, then creates the tag <app>-v<version> and a GitHub release with the
+# archive. Each app has its own version and its own releases.
+#
+# Pull requests that touch the packaging build both archives the same way, without releasing.
+name: App release
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: App to release; set its version in appinfo/info.xml first
+        required: true
+        type: choice
+        options:
+          - personal_tags
+          - systemtags_sync
+      dry-run:
+        description: Build and check the archive, but create no tag and no release
+        required: false
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - .github/workflows/app-release.yml
+      - server_apps/personal_tags/appinfo/info.xml
+      - server_apps/personal_tags/scripts/package.sh
+      - server_apps/systemtags_sync/appinfo/info.xml
+      - server_apps/systemtags_sync/scripts/package.sh
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-release-${{ inputs.app || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Check the versions and the commit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      apps: ${{ steps.check.outputs.apps }}
+      release: ${{ steps.check.outputs.release }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the versions and that CI has passed
+        id: check
+        env:
+          APP: ${{ inputs.app }}
+          DRY_RUN: ${{ github.event_name == 'pull_request' || inputs.dry-run }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+
+          if [ -n "$APP" ]; then apps=("$APP"); else apps=(personal_tags systemtags_sync); fi
+          release=true
+          [ "$DRY_RUN" = true ] && release=false
+
+          if [ "$release" = true ]; then
+            [ "$GITHUB_REF" = refs/heads/main ] || fail "Apps are released from main, not $GITHUB_REF."
+            passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&status=success&per_page=1" --jq '.total_count')
+            [ "$passed" -gt 0 ] || fail "CI has not passed for $GITHUB_SHA. Wait for CI, or rerun it, then release."
+          fi
+
+          for app in "${apps[@]}"; do
+            case "$app" in
+              personal_tags) dir=server_apps/personal_tags ;;
+              systemtags_sync) dir=server_apps/systemtags_sync ;;
+              *) fail "Unknown app $app." ;;
+            esac
+            version=$(sed -n 's:.*<version>\(.*\)</version>.*:\1:p' "$dir/appinfo/info.xml" | head -n 1)
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "$dir/appinfo/info.xml has the version '$version', not a version like 1.2.3."
+            if git ls-remote --exit-code --tags origin "refs/tags/$app-v$version" > /dev/null; then
+              message="The tag $app-v$version exists already; raise the version in $dir/appinfo/info.xml to release $app again."
+              if [ "$release" = true ]; then fail "$message"; else echo "::notice::$message"; fi
+            fi
+            echo "$app $version from $dir"
+          done
+
+          {
+            echo "apps=$(printf '%s\n' "${apps[@]}" | jq -R . | jq -cs .)"
+            echo "release=$release"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Package ${{ matrix.app }}
+    needs: prepare
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: ${{ fromJSON(needs.prepare.outputs.apps) }}
+    env:
+      APP: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Find the app
+        id: app
+        run: |
+          case "$APP" in
+            personal_tags) dir=server_apps/personal_tags ;;
+            systemtags_sync) dir=server_apps/systemtags_sync ;;
+          esac
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7
+        if: matrix.app == 'personal_tags'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server_apps/personal_tags/package-lock.json
+      - name: Build the frontend
+        if: matrix.app == 'personal_tags'
+        working-directory: server_apps/personal_tags
+        run: |
+          npm ci
+          npm run build
+      - name: Package
+        working-directory: ${{ steps.app.outputs.dir }}
+        run: sh scripts/package.sh
+      - name: Check the archive
+        working-directory: ${{ steps.app.outputs.dir }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          version=$(sed -n 's:.*<version>\(.*\)</version>.*:\1:p' appinfo/info.xml | head -n 1)
+          archive="build/$APP-$version.tar.gz"
+          [ -f "$archive" ] || fail "The package script did not write $archive."
+          mkdir check
+          tar -xzf "$archive" -C check
+          # The server expects the app in a directory named after its ID, with the same info.xml.
+          [ "$(ls check)" = "$APP" ] || fail "The archive must hold exactly the directory $APP, not: $(ls check | tr '\n' ' ')"
+          cmp check/"$APP"/appinfo/info.xml appinfo/info.xml || fail "The archive holds a different appinfo/info.xml."
+          [ -s check/"$APP"/LICENSE ] || fail "The archive has no LICENSE."
+          php -r '$x = simplexml_load_file($argv[1]); exit((string)$x->id === $argv[2] ? 0 : 1);' check/"$APP"/appinfo/info.xml "$APP" \
+            || fail "appinfo/info.xml does not name the app $APP."
+          while IFS= read -r -d '' file; do php -l "$file" > /dev/null || fail "$file has a syntax error."; done \
+            < <(find check -name '*.php' -print0)
+          tar -tzf "$archive" | sed 's/^/  /'
+          mkdir -p ../dist
+          cp "$archive" ../dist/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-${{ matrix.app }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  release:
+    name: Create the release
+    needs: [prepare, build]
+    if: needs.prepare.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      APP: ${{ inputs.app }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-${{ inputs.app }}
+          path: dist
+      - name: Write checksums and release notes
+        id: notes
+        run: |
+          set -euo pipefail
+          case "$APP" in
+            personal_tags) dir=server_apps/personal_tags ;;
+            systemtags_sync) dir=server_apps/systemtags_sync ;;
+          esac
+          info="$dir/appinfo/info.xml"
+          version=$(sed -n 's:.*<version>\(.*\)</version>.*:\1:p' "$info" | head -n 1)
+          name=$(sed -n 's:.*<name>\(.*\)</name>.*:\1:p' "$info" | head -n 1)
+          min=$(sed -n 's:.*<nextcloud min-version="\([0-9]*\)".*:\1:p' "$info" | head -n 1)
+          max=$(sed -n 's:.*<nextcloud .*max-version="\([0-9]*\)".*:\1:p' "$info" | head -n 1)
+          (cd dist && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+          previous=$(git tag --list "$APP-v*" --sort=-version:refname | head -n 1)
+          {
+            echo "$name $version for Nextcloud $min to $max."
+            echo
+            echo "## Installation"
+            echo
+            echo "Extract \`$APP-$version.tar.gz\` into the \`apps\` or \`custom_apps\` directory of the server, then enable the app:"
+            echo
+            echo '```sh'
+            echo "sudo -u www-data php occ app:enable $APP"
+            echo '```'
+            echo
+            echo "\`SHA256SUMS.txt\` holds the checksum of the archive."
+            echo
+            if [ -n "$previous" ]; then
+              echo "## Changes since ${previous#"$APP-v"}"
+              echo
+              git log --reverse --format='- %s' "$previous..$GITHUB_SHA" -- "$dir"
+            else
+              echo "## Changes"
+              echo
+              echo "First release."
+            fi
+          } > notes.md
+          cat notes.md
+          {
+            echo "tag=$APP-v$version"
+            echo "title=$name $version"
+          } >> "$GITHUB_OUTPUT"
+      - name: Create the tag and the release
+        env:
+          TAG: ${{ steps.notes.outputs.tag }}
+          TITLE: ${{ steps.notes.outputs.title }}
+        run: |
+          gh release create "$TAG" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "$TITLE" \
+            --notes-file notes.md

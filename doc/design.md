@@ -8,8 +8,7 @@ user works with their Nextcloud files:
 
 - a **Nextcloud server app** (`server_apps/personal_tags/`, PHP and TypeScript)
   stores the tags and adds them to the Files web interface;
-- **tagscloud-desktop** (`tagscloud-desktop/` submodule, C++), a fork of the
-  Nextcloud desktop client, keeps
+- **Tagscloud**, a fork of the Nextcloud desktop client (`tagscloud-desktop/` submodule, C++), keeps
   the tags of synced files in step with the server on Linux and macOS, as part
   of its sync runs.
 
@@ -279,7 +278,7 @@ pushes to `main`, tags `v*`, pull requests and on demand:
 - **App PHP**: syntax check on the oldest and newest PHP that Nextcloud 33
   supports (8.2 and 8.5), the Nextcloud coding standard, and the PHPUnit suite
   against Nextcloud 33 and `master`, each on SQLite, PostgreSQL and MariaDB.
-- **Desktop client end-to-end test**: builds `nextcloudcmd` from the
+- **Desktop client end-to-end test**: builds `tagscloudcmd` from the
   submodule, starts Nextcloud 33 with the app in a container, and runs
   `e2e/test_desktop_client.py` (see `e2e/run.sh`).
 

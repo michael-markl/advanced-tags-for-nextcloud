@@ -10,7 +10,7 @@ The project has three components:
 | --- | --- | --- |
 | Personal tags | [`server_apps/personal_tags/`](server_apps/personal_tags/README.md) | Nextcloud server app (`personal_tags`) |
 | System tags sync | [`server_apps/systemtags_sync/`](server_apps/systemtags_sync/README.md) | Nextcloud server app (`systemtags_sync`) |
-| tagscloud-desktop | [`tagscloud-desktop/`](https://github.com/michael-markl/nc-desktop/tree/claude/fervent-dijkstra-hoibhx) | Desktop client for Linux and macOS (git submodule) |
+| Tagscloud | [`tagscloud-desktop/`](https://github.com/michael-markl/tagscloud-desktop) | Desktop client for Linux and macOS (git submodule) |
 
 See [doc/design.md](doc/design.md) for the overall design.
 
@@ -26,21 +26,38 @@ A Nextcloud app that adds a system tag ETag to every file and folder, so sync cl
 notice changes of system tags (the collaborative tags of the Files app) without
 listing every folder. PHP. See [doc/systemtags-sync.md](doc/systemtags-sync.md).
 
-## tagscloud-desktop (`tagscloud-desktop/`)
+## Tagscloud (`tagscloud-desktop/`)
 
-The Nextcloud desktop client with tag synchronization built into its sync engine, for
-Linux and macOS. It keeps personal tags in step with the server and shows system tags
-locally as `shared/Name`. C++ and Qt. Its
-[`doc/personal-tags.md`](https://github.com/michael-markl/nc-desktop/blob/claude/fervent-dijkstra-hoibhx/doc/personal-tags.md)
+An unofficial fork of the Nextcloud desktop client with personal and system tag
+synchronization built into its sync engine, for Linux and macOS. It keeps personal
+tags in step with the server and shows system tags locally as `shared/Name`. C++ and
+Qt. Downloads are on its
+[releases page](https://github.com/michael-markl/tagscloud-desktop/releases). Its
+[`doc/personal-tags.md`](https://github.com/michael-markl/tagscloud-desktop/blob/stable/doc/personal-tags.md)
 describes the client side.
 
 It is a git submodule: clone with `git clone --recurse-submodules`, or run
-`git submodule update --init` in an existing clone.
+`git submodule update --init` in an existing clone. The submodule follows the client's
+`stable` branch and is pinned to a release tag. To move it to a newer release, for
+example `v35.0.5-tagscloud.3`:
+
+```sh
+git -C tagscloud-desktop fetch --tags origin
+git -C tagscloud-desktop checkout v35.0.5-tagscloud.3
+git add tagscloud-desktop
+```
+
+## Releases
+
+The two apps are released separately, each with the version in its `appinfo/info.xml`. To
+release one, raise that version on `main`, wait for CI, then run the "App release" workflow
+in the Actions tab and pick the app. It builds the archive, checks it, and creates the tag
+`<app>-v<version>` with a GitHub release that holds the archive and its checksum.
 
 ## End-to-end test
 
-[`e2e/run.sh`](e2e/run.sh) builds `nextcloudcmd` from `tagscloud-desktop`, starts
-Nextcloud 33 with both server apps in a container, and runs
+[`e2e/run.sh`](e2e/run.sh) builds `tagscloudcmd`, the command-line client of Tagscloud,
+from `tagscloud-desktop`, starts Nextcloud 33 with both server apps in a container, and runs
 [`e2e/test_desktop_client.py`](e2e/test_desktop_client.py): tags changed locally
 and on the server, merged, kept across downloads, and picked up by a second
 client, plus system tags as `shared/` tags and hidden tags for an admin. It needs
