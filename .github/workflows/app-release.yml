@@ -2,10 +2,15 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # Releases one of the Nextcloud apps from main: builds the archive of the version in its
-# appinfo/info.xml, checks it, then creates the tag <app>-v<version> and a GitHub release with the
-# archive. Each app has its own version and its own releases.
+# appinfo/info.xml, checks it, signs it for the App Store, then creates the tag <app>-v<version>
+# and a GitHub release with the archive. Each app has its own version and its own releases.
 #
-# Pull requests that touch the packaging build both archives the same way, without releasing.
+# Signing needs the app's certificate from Nextcloud in certificates/<app>.crt and its unencrypted
+# private key in the repository secret <APP>_SIGNING_KEY (for example PERSONAL_TAGS_SIGNING_KEY).
+# An app without a certificate in the repository is released unsigned.
+#
+# Pull requests that touch the packaging build both archives the same way, without releasing or
+# signing.
 name: App release
 
 on:
@@ -30,6 +35,7 @@ on:
       - server_apps/personal_tags/scripts/package.sh
       - server_apps/systemtags_sync/appinfo/info.xml
       - server_apps/systemtags_sync/scripts/package.sh
+      - certificates/**
 
 permissions:
   contents: read
@@ -151,9 +157,63 @@ jobs:
           path: dist/*.tar.gz
           if-no-files-found: error
 
+  sign:
+    name: Sign ${{ matrix.app }}
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        app: ${{ fromJSON(needs.prepare.outputs.apps) }}
+    env:
+      APP: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-${{ matrix.app }}
+          path: dist
+      - name: Choose the certificate
+        id: mode
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = pull_request ]; then
+            echo "mode=unsigned" >> "$GITHUB_OUTPUT"
+            echo "Pull requests release nothing, so the archive is not signed."
+          elif [ -f "certificates/$APP.crt" ]; then
+            echo "mode=app-store" >> "$GITHUB_OUTPUT"
+            echo "Signing with the App Store certificate certificates/$APP.crt."
+          else
+            echo "mode=unsigned" >> "$GITHUB_OUTPUT"
+            echo "::warning::certificates/$APP.crt does not exist, so $APP is released without App Store signature."
+          fi
+      - name: Sign with the App Store certificate
+        if: steps.mode.outputs.mode == 'app-store'
+        env:
+          SIGNING_KEY: ${{ secrets[format('{0}_SIGNING_KEY', matrix.app)] }}
+        run: |
+          set -euo pipefail
+          secret=$(echo "${APP}_SIGNING_KEY" | tr '[:lower:]' '[:upper:]')
+          [ -n "$SIGNING_KEY" ] || { echo "::error::The repository secret $secret is not set."; exit 1; }
+          key="$RUNNER_TEMP/signing.key"
+          (umask 077 && printf '%s\n' "$SIGNING_KEY" > "$key")
+          trap 'rm -f "$key"' EXIT
+          [ "$(openssl pkey -in "$key" -pubout)" = "$(openssl x509 -in "certificates/$APP.crt" -noout -pubkey)" ] \
+            || { echo "::error::$secret does not belong to certificates/$APP.crt."; exit 1; }
+          # The signature the App Store asks for when a release is uploaded.
+          for archive in dist/*.tar.gz; do
+            openssl dgst -sha512 -sign "$key" "$archive" | openssl base64 -A > "$archive.sig"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: signed-${{ matrix.app }}
+          path: dist/*
+          if-no-files-found: error
+
   release:
     name: Create the release
-    needs: [prepare, build]
+    needs: [prepare, build, sign]
     if: needs.prepare.outputs.release == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -167,7 +227,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/download-artifact@v8
         with:
-          name: release-${{ inputs.app }}
+          name: signed-${{ inputs.app }}
           path: dist
       - name: Write checksums and release notes
         id: notes
@@ -182,7 +242,8 @@ jobs:
           name=$(sed -n 's:.*<name>\(.*\)</name>.*:\1:p' "$info" | head -n 1)
           min=$(sed -n 's:.*<nextcloud min-version="\([0-9]*\)".*:\1:p' "$info" | head -n 1)
           max=$(sed -n 's:.*<nextcloud .*max-version="\([0-9]*\)".*:\1:p' "$info" | head -n 1)
-          (cd dist && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          (cd dist && sha256sum -- *.tar.gz > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          signature="dist/$APP-$version.tar.gz.sig"
 
           previous=$(git tag --list "$APP-v*" --sort=-version:refname | head -n 1)
           {
@@ -197,6 +258,11 @@ jobs:
             echo '```'
             echo
             echo "\`SHA256SUMS.txt\` holds the checksum of the archive."
+            if [ -f "$signature" ]; then
+              echo "The app is signed for the Nextcloud App Store; \`$(basename "$signature")\` holds the signature of the archive that the App Store asks for."
+            else
+              echo "The app is not signed for the Nextcloud App Store."
+            fi
             echo
             if [ -n "$previous" ]; then
               echo "## Changes since ${previous#"$APP-v"}"
