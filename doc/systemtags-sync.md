@@ -47,7 +47,7 @@ Capability, per requesting user:
 - `hidden-tags` is true for admins, who can see and assign hidden tags.
 
 WebDAV properties on every node below `remote.php/dav/files/<user>/`, namespace
-`https://github.com/michael-markl/personal-tags-for-nextcloud/ns/systemtags-sync` (prefix `st`):
+`https://github.com/michael-markl/advanced-tags-for-nextcloud/ns/systemtags-sync` (prefix `st`):
 
 | Property | Changes when |
 | --- | --- |
@@ -63,6 +63,11 @@ Moves, new shares and permission changes do not change these values: core's norm
 covers them, and clients compare both.
 
 The tags themselves come from core's `nc:system-tags` property in the same listing.
+
+The app serves the same properties under the namespace from before the repository was renamed,
+`https://github.com/michael-markl/personal-tags-for-nextcloud/ns/systemtags-sync`, because released
+Tagscloud clients still ask for it. That namespace is deprecated and will be dropped once a
+Tagscloud release uses the new one.
 
 ## Server app
 

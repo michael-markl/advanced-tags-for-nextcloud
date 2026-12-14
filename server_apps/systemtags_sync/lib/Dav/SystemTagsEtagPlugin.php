@@ -30,9 +30,20 @@ use Sabre\DAV\ServerPlugin;
  * mounts below it combines its value with theirs, like core's normal ETag.
  */
 class SystemTagsEtagPlugin extends ServerPlugin {
-	public const NS = 'https://github.com/michael-markl/personal-tags-for-nextcloud/ns/systemtags-sync';
+	public const NS = 'https://github.com/michael-markl/advanced-tags-for-nextcloud/ns/systemtags-sync';
 	public const ETAG_PROPERTY = '{' . self::NS . '}systemtags-etag';
 	public const HIDDEN_ETAG_PROPERTY = '{' . self::NS . '}hidden-systemtags-etag';
+
+	/**
+	 * Deprecated: the namespace from before the repository was renamed. Released Tagscloud clients
+	 * still ask for it, so the same values are served under it until they use NS.
+	 */
+	public const LEGACY_NS = 'https://github.com/michael-markl/personal-tags-for-nextcloud/ns/systemtags-sync';
+	public const LEGACY_ETAG_PROPERTY = '{' . self::LEGACY_NS . '}systemtags-etag';
+	public const LEGACY_HIDDEN_ETAG_PROPERTY = '{' . self::LEGACY_NS . '}hidden-systemtags-etag';
+
+	private const ETAG_PROPERTIES = [self::ETAG_PROPERTY, self::LEGACY_ETAG_PROPERTY];
+	private const HIDDEN_ETAG_PROPERTIES = [self::HIDDEN_ETAG_PROPERTY, self::LEGACY_HIDDEN_ETAG_PROPERTY];
 
 	/** @var array<int, array{etag: string, hidden: string}> */
 	private array $cache = [];
@@ -49,13 +60,13 @@ class SystemTagsEtagPlugin extends ServerPlugin {
 	#[\Override]
 	public function initialize(Server $server): void {
 		$server->xml->namespaceMap[self::NS] = 'st';
+		$server->xml->namespaceMap[self::LEGACY_NS] = 'stl';
 		$server->on('preloadCollection', $this->preloadCollection(...));
 		$server->on('propFind', $this->propFind(...));
 	}
 
 	private function preloadCollection(PropFind $propFind, ICollection $collection): void {
-		if (!$collection instanceof Directory
-			|| ($propFind->getStatus(self::ETAG_PROPERTY) === null && $propFind->getStatus(self::HIDDEN_ETAG_PROPERTY) === null)) {
+		if (!$collection instanceof Directory || !$this->isRequested($propFind)) {
 			return;
 		}
 		$fileIds = [(int)$collection->getId()];
@@ -71,8 +82,21 @@ class SystemTagsEtagPlugin extends ServerPlugin {
 		if (!$node instanceof Node) {
 			return;
 		}
-		$propFind->handle(self::ETAG_PROPERTY, fn (): string => $this->valueFor($node->getFileInfo(), false));
-		$propFind->handle(self::HIDDEN_ETAG_PROPERTY, fn (): ?string => $this->isAdmin() ? $this->valueFor($node->getFileInfo(), true) : null);
+		foreach (self::ETAG_PROPERTIES as $property) {
+			$propFind->handle($property, fn (): string => $this->valueFor($node->getFileInfo(), false));
+		}
+		foreach (self::HIDDEN_ETAG_PROPERTIES as $property) {
+			$propFind->handle($property, fn (): ?string => $this->isAdmin() ? $this->valueFor($node->getFileInfo(), true) : null);
+		}
+	}
+
+	private function isRequested(PropFind $propFind): bool {
+		foreach ([...self::ETAG_PROPERTIES, ...self::HIDDEN_ETAG_PROPERTIES] as $property) {
+			if ($propFind->getStatus($property) !== null) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

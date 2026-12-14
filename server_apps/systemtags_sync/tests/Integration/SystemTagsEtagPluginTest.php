@@ -9,12 +9,15 @@ declare(strict_types=1);
 
 namespace OCA\SystemTagsSync\Tests\Integration;
 
+use OCA\DAV\Connector\Sabre\File as SabreFile;
 use OCA\SystemTagsSync\Dav\SystemTagsEtagPlugin;
 use OCP\Files\Mount\IMountManager;
 use OCP\IGroupManager;
 use OCP\IUserSession;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
+use Sabre\DAV\PropFind;
+use Sabre\DAV\Server as SabreServer;
 
 #[Group('DB')]
 class SystemTagsEtagPluginTest extends IntegrationTestCase {
@@ -60,6 +63,34 @@ class SystemTagsEtagPluginTest extends IntegrationTestCase {
 			$this->plugin()->valueFor($this->userFolder($bob), false),
 			$this->plugin()->valueFor($this->userFolder($bob), false),
 		);
+	}
+
+	public function testThePropertiesAreServedUnderTheCurrentAndTheLegacyNamespace(): void {
+		$alice = $this->createUser('alice');
+		$this->loginAsUser($alice);
+		$file = $this->userFolder($alice)->newFile('x.txt', 'x');
+		$this->assign($file, $this->createTag('work'));
+		$node = $this->createMock(SabreFile::class);
+		$node->method('getFileInfo')->willReturn($file);
+		$server = new SabreServer();
+		$this->plugin()->initialize($server);
+		$propFind = new PropFind('files/alice/x.txt', [
+			SystemTagsEtagPlugin::ETAG_PROPERTY,
+			SystemTagsEtagPlugin::HIDDEN_ETAG_PROPERTY,
+			SystemTagsEtagPlugin::LEGACY_ETAG_PROPERTY,
+			SystemTagsEtagPlugin::LEGACY_HIDDEN_ETAG_PROPERTY,
+		]);
+
+		$server->emit('propFind', [$propFind, $node]);
+
+		$expected = $this->values($file)['etag'];
+		$this->assertNotSame('', $expected);
+		$this->assertSame($expected, $propFind->get(SystemTagsEtagPlugin::ETAG_PROPERTY));
+		$this->assertSame($expected, $propFind->get(SystemTagsEtagPlugin::LEGACY_ETAG_PROPERTY));
+		// Alice is no admin, so neither namespace serves her the hidden value.
+		$this->assertSame(404, $propFind->getStatus(SystemTagsEtagPlugin::HIDDEN_ETAG_PROPERTY));
+		$this->assertSame(404, $propFind->getStatus(SystemTagsEtagPlugin::LEGACY_HIDDEN_ETAG_PROPERTY));
+		$this->assertSame('st', $server->xml->namespaceMap[SystemTagsEtagPlugin::NS]);
 	}
 
 	private function plugin(): SystemTagsEtagPlugin {
