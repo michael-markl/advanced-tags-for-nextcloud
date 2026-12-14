@@ -1,6 +1,6 @@
 # Personal tags: Nextcloud app
 
-Personal file tags for Nextcloud 33 and newer. See [../doc/design.md](../doc/design.md).
+Personal file tags for Nextcloud 33 and newer. See [../../doc/design.md](../../doc/design.md).
 
 ## Build
 

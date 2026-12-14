@@ -1,34 +1,53 @@
 # Personal tags for Nextcloud
 
 Personal file tags for Nextcloud, synchronized with Finder tags on macOS and
-`user.xdg.tags` on Linux.
+`user.xdg.tags` on Linux, plus sync support for Nextcloud's collaborative system tags.
 
-- [`server-app/`](server-app/README.md): Nextcloud app (33 and newer) that stores
-  the tags and adds them to the Files web interface: filter, "Personal tags" view,
-  sidebar tab and settings (PHP, TypeScript).
-- [`systemtags-sync/`](systemtags-sync/README.md): Nextcloud app (`systemtags_sync`) that lets
-  sync clients notice changes of system tags (the collaborative tags of the Files app) without
-  listing every folder. The desktop client shows system tags locally as `shared/Name`. See
-  [doc/systemtags-sync.md](doc/systemtags-sync.md).
-- [`desktop-client/`](https://github.com/michael-markl/nc-desktop/tree/claude/fervent-dijkstra-hoibhx)
-  (git submodule): the Nextcloud desktop client with personal tag synchronization
-  built into its sync engine, for Linux and macOS (C++, Qt). Its
-  [`doc/personal-tags.md`](https://github.com/michael-markl/nc-desktop/blob/claude/fervent-dijkstra-hoibhx/doc/personal-tags.md)
-  describes the client side. Clone with `git clone --recurse-submodules`, or run
-  `git submodule update --init` in an existing clone.
+The project has three components:
 
-See [doc/design.md](doc/design.md) for the design.
+| Component | Path | What it is |
+| --- | --- | --- |
+| Personal tags | [`server_apps/personal_tags/`](server_apps/personal_tags/README.md) | Nextcloud server app (`personal_tags`) |
+| System tags sync | [`server_apps/systemtags_sync/`](server_apps/systemtags_sync/README.md) | Nextcloud server app (`systemtags_sync`) |
+| tagscloud-desktop | [`tagscloud-desktop/`](https://github.com/michael-markl/nc-desktop/tree/claude/fervent-dijkstra-hoibhx) | Desktop client for Linux and macOS (git submodule) |
+
+See [doc/design.md](doc/design.md) for the overall design.
+
+## Personal tags (`server_apps/personal_tags/`)
+
+A Nextcloud app (33 and newer) that stores per-user file tags and adds them to the
+Files web interface: filter, "Personal tags" view, sidebar tab and settings. It
+provides the API and change feed that clients sync against. PHP and TypeScript.
+
+## System tags sync (`server_apps/systemtags_sync/`)
+
+A Nextcloud app that adds a system tag ETag to every file and folder, so sync clients
+notice changes of system tags (the collaborative tags of the Files app) without
+listing every folder. PHP. See [doc/systemtags-sync.md](doc/systemtags-sync.md).
+
+## tagscloud-desktop (`tagscloud-desktop/`)
+
+The Nextcloud desktop client with tag synchronization built into its sync engine, for
+Linux and macOS. It keeps personal tags in step with the server and shows system tags
+locally as `shared/Name`. C++ and Qt. Its
+[`doc/personal-tags.md`](https://github.com/michael-markl/nc-desktop/blob/claude/fervent-dijkstra-hoibhx/doc/personal-tags.md)
+describes the client side.
+
+It is a git submodule: clone with `git clone --recurse-submodules`, or run
+`git submodule update --init` in an existing clone.
 
 ## End-to-end test
 
-[`e2e/run.sh`](e2e/run.sh) builds `nextcloudcmd` from the `desktop-client`
-submodule, starts Nextcloud 33 with the app in a container, and runs
+[`e2e/run.sh`](e2e/run.sh) builds `nextcloudcmd` from `tagscloud-desktop`, starts
+Nextcloud 33 with both server apps in a container, and runs
 [`e2e/test_desktop_client.py`](e2e/test_desktop_client.py): tags changed locally
 and on the server, merged, kept across downloads, and picked up by a second
-client, plus system tags as `shared/` tags and hidden tags for an admin. It needs Docker (or `CONTAINER=podman`) and python3 on Linux, and runs
-in CI as the "Desktop client end-to-end test" job.
+client, plus system tags as `shared/` tags and hidden tags for an admin. It needs
+Docker (or `CONTAINER=podman`) and python3 on Linux, and runs in CI as the
+"Desktop client end-to-end test" job.
 
 ## License
 
-AGPL-3.0-or-later, see [LICENSES/AGPL-3.0-or-later.txt](LICENSES/AGPL-3.0-or-later.txt).
-The `desktop-client` submodule keeps the desktop client's license, GPL-2.0-or-later.
+The server apps are licensed under AGPL-3.0-or-later, see
+[LICENSES/AGPL-3.0-or-later.txt](LICENSES/AGPL-3.0-or-later.txt).
+tagscloud-desktop keeps the Nextcloud desktop client's license, GPL-2.0-or-later.

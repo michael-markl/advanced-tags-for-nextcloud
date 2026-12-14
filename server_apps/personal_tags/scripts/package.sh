@@ -21,7 +21,7 @@ trap 'rm -rf "$stage"' EXIT
 target="$stage/personal_tags"
 mkdir -p "$target"
 cp -R appinfo lib templates img js css README.md "$target/"
-cp ../LICENSES/AGPL-3.0-or-later.txt "$target/LICENSE"
+cp ../../LICENSES/AGPL-3.0-or-later.txt "$target/LICENSE"
 # Source maps are large and only useful for development.
 find "$target/js" -name '*.map' -delete
 

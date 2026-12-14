@@ -7,7 +7,7 @@
 
 Nextcloud app (`systemtags_sync`) that adds a system tag ETag to every file and folder, so sync
 clients notice changes of system tags without listing every folder. See
-[../doc/systemtags-sync.md](../doc/systemtags-sync.md) for the design.
+[../../doc/systemtags-sync.md](../../doc/systemtags-sync.md) for the design.
 
 ## Install
 

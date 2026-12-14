@@ -5,7 +5,7 @@
 
 # Sync support for system tags: design
 
-Status: implemented in `systemtags-sync/` (server app `systemtags_sync`) and in the desktop client.
+Status: implemented in `server_apps/systemtags_sync/` (server app `systemtags_sync`) and in the desktop client.
 
 Nextcloud's system tags (the collaborative tags of the Files app) can be read and changed over
 WebDAV, but changing them does not change any ETag. A sync client therefore cannot notice a tag
