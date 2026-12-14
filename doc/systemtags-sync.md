@@ -31,8 +31,8 @@ Non-goals:
 - Storing tags: core does that. The app only observes changes.
 - An API to change tags: clients use core's `systemtags` and `systemtags-relations` WebDAV API.
 - Tag colors.
-- Per-user data such as favorites, shares or personal tags (see [design.md](design.md) for the
-  latter).
+- Per-user data such as favorites, shares or personal tags (see [personal-tags.md](personal-tags.md)
+  for the latter).
 
 ## Contract for clients
 
@@ -124,84 +124,23 @@ plain value otherwise. The hidden property is only answered for admins.
 | Situation | Behaviour |
 | --- | --- |
 | Install | Tables are created. `ready` is false until the first repair run. |
-| Disabled | Nothing is recorded; the capability is gone, so clients do not rely on the properties. |
+| Disabled | Nothing is recorded; the capability is gone, so clients stop relying on the properties once they reconnect (see [admin.md](admin.md#desktop-clients)). |
 | Re-enabled | Changes made meanwhile are unknown until the next repair run, or at once with `occ systemtags_sync:repair`. |
-| Uninstall | Tables are dropped; clients fall back to not synchronizing system tags. |
+| Removed | Nextcloud deletes the app's directory but keeps its tables; clients fall back to not synchronizing system tags. |
 
 ## Desktop client
 
-### Local representation
-
-| Local tag | Server side |
-| --- | --- |
-| `Work` | personal tag `Work` (personal tags app) |
-| `shared/Work` | visible system tag `Work` |
-| `hidden/Work` | hidden system tag `Work` (admins, opt-in) |
-
-- Prefixes are recognized ignoring case and written in lowercase.
-- System tag names compare ignoring case, like the server's own uniqueness rule. The local spelling
-  follows the server's.
-- The personal tags app rejects personal tags starting with `shared/` or `hidden/`. Older ones are
-  left untouched by the client.
-
-### Settings
-
-Per account, in the "Tags" panel:
-
-- "Synchronize personal tags", shown if the server has the personal tags app.
-- "Synchronize shared tags (shared/)", shown if `systemtags_sync` is ready. On by default.
-- "Enable sync for hidden tags (admins only)", shown only if the capability says `hidden-tags`, and
-  only with shared tags on. Off by default. A note warns that hidden tags can control retention and
-  access rules.
-
-### Change detection
-
-- Listings request `nc:system-tags`, `st:systemtags-etag` and, with hidden tags on,
-  `st:hidden-systemtags-etag`.
-- The journal stores the two values per folder, written only after the folder's files were
-  reconciled without errors. A folder is listed again if its normal ETag, permissions or one of the
-  stored values differ from the server's. A missing stored value counts as different, so turning
-  the feature on lists every folder once.
-- The values of the sync folder's root are kept in the journal's key-value store and compared by
-  the periodic ETag check, so a tag change alone starts a sync.
-
-### Reconciling
-
-A file is a candidate when, in an enabled namespace, its local tags differ from its tag base, or the
-listed server tags differ from the base. Files in folders that were not listed but have changed
-local tags get their server tags with a PROPFIND of the file.
-
-Each namespace is reconciled with the existing three-way merge, and the other namespaces' local tags
-are carried through untouched. The tag base keeps one list in local form, for example
-`Work, shared/Project`, and each namespace updates only its part. The same safety rules apply in
-every namespace: with an unknown base nothing is removed, tags missing after a content transfer are
-restored, and unreadable local tags never cause a server change.
-
-### Writing system tags
-
-| Case | Behaviour |
-| --- | --- |
-| Assign an existing tag | `PUT systemtags-relations/files/<fileid>/<tagid>` |
-| Remove a tag | `DELETE systemtags-relations/files/<fileid>/<tagid>` |
-| Local `shared/New` for a tag that does not exist | Create and assign it with one `POST systemtags-relations/files/<fileid>` (visible, assignable) |
-| Local `hidden/New` for a hidden tag that does not exist | Not created; stays local and is counted in the status |
-| Tag the user may not assign (`can-assign` false) | Read-only: a local removal comes back on the next run; a local addition is not sent, stays local and is counted in the status |
-| Server rejects a change, for example on a file without write permission | Local tags stay as they are, the base keeps the old state, the change is retried next run and counted in the status |
-| Name longer than 64 bytes | Never sent; stays local |
-| Server tag the platform cannot store locally (on Linux: commas, leading or trailing spaces) | Never written locally, never removed because it is missing locally |
-
-### Status
-
-The status line of the "Tags" panel adds the number of tags that could not be shared.
+Tagscloud uses this contract to synchronize system tags as local `shared/` and `hidden/` tags; see
+[architecture.md](architecture.md#tags-on-the-computer) for the local form and
+[Tagscloud's doc/personal-tags.md](https://github.com/michael-markl/tagscloud-desktop/blob/stable/doc/personal-tags.md#system-tags)
+for change detection, reconciling, writes and the settings.
 
 ## Tests
 
 - Server app: propagation in home folders, shares and group folder paths; mount combination for a
   share recipient; visible versus hidden; tag rename, deletion and visibility change; repair after a
   direct database change; capability per user; the WebDAV properties.
-- Client: namespace split and recombination; prefix and case handling; listing parser for
-  `nc:system-tags`; whole sync runs against a fake server with system tags, including a tag change
-  without content change in a subfolder, writes, creation, permission errors and hidden tags.
+- Client: see the client's documentation.
 - End to end (`e2e/test_desktop_client.py`): a system tag assigned on the server without content
   change appears locally as `shared/Name`; local `shared/` additions, removals and new tags reach
   the server; a server-side rename becomes a local rename; an admin with hidden tags enabled gets

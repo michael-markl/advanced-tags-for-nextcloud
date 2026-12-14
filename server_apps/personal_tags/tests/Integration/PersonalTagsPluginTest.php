@@ -20,6 +20,14 @@ use Sabre\DAV\Server;
 
 #[Group('DB')]
 class PersonalTagsPluginTest extends IntegrationTestCase {
+	public function testPropertyIsInTheProjectNamespace(): void {
+		// The Files app asks for this name (src/constants.ts); both have to change together.
+		$this->assertSame(
+			'{https://github.com/michael-markl/advanced-tags-for-nextcloud/ns/personal-tags}personal-tags',
+			PersonalTagsPlugin::TAGS_PROPERTY,
+		);
+	}
+
 	public function testPropertyHoldsTheUsersTagsAsJson(): void {
 		$alice = $this->createUser('alice');
 		$bob = $this->createUser('bob');

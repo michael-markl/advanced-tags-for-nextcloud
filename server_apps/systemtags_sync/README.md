@@ -6,25 +6,34 @@
 # Sync support for system tags
 
 Nextcloud app (`systemtags_sync`) that adds a system tag ETag to every file and folder, so sync
-clients notice changes of system tags without listing every folder. See
-[../../doc/systemtags-sync.md](../../doc/systemtags-sync.md) for the design.
+clients notice changes of system tags without listing every folder. Installing and configuring:
+[admin guide](../../doc/admin.md). Design: [doc/systemtags-sync.md](../../doc/systemtags-sync.md).
 
-## Install
+## Build
 
-Copy or link this folder to the server's `apps/systemtags_sync`, then:
+The app needs no build step. To pack it into `build/systemtags_sync-<version>.tar.gz`:
+
+```bash
+sh scripts/package.sh
+```
+
+## Develop
+
+Link this directory into a server's `apps/` or `custom_apps/` as `systemtags_sync`, then:
 
 ```bash
 php occ app:enable systemtags_sync
 php occ systemtags_sync:repair
 ```
 
-The repair run records the existing tag assignments; until it has run once, clients do not use the
-app. A daily background job repeats it to catch changes the app could not see.
-
-## Develop
-
-Tests run against a Nextcloud server checkout with the app linked into its `apps` folder:
+Tests, with a Nextcloud server checkout whose instance has the app enabled:
 
 ```bash
 NEXTCLOUD_ROOT=/path/to/server "$NEXTCLOUD_ROOT/vendor-bin/phpunit/vendor/bin/phpunit" -c phpunit.xml
+```
+
+Coding style:
+
+```bash
+NEXTCLOUD_ROOT=/path/to/server php /path/to/server/vendor-bin/cs-fixer/vendor/bin/php-cs-fixer fix
 ```
