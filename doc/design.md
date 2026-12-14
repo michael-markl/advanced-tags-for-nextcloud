@@ -6,9 +6,9 @@ Personal tags are labels on files that only their user sees, like Finder tags on
 `user.xdg.tags` on Linux. This project makes them available everywhere a
 user works with their Nextcloud files:
 
-- a **Nextcloud server app** (`server-app/`, PHP and TypeScript) stores the
-  tags and adds them to the Files web interface;
-- **Tagscloud**, a fork of the Nextcloud desktop client (`desktop-client/` submodule, C++), keeps
+- a **Nextcloud server app** (`server_apps/personal_tags/`, PHP and TypeScript)
+  stores the tags and adds them to the Files web interface;
+- **Tagscloud**, a fork of the Nextcloud desktop client (`tagscloud-desktop/` submodule, C++), keeps
   the tags of synced files in step with the server on Linux and macOS, as part
   of its sync runs.
 
@@ -253,7 +253,7 @@ Details:
 ## Desktop client
 
 Tag synchronization is part of the desktop client's sync engine; the
-`desktop-client/` submodule's `doc/personal-tags.md` describes it in full. In
+`tagscloud-desktop/` submodule's `doc/personal-tags.md` describes it in full. In
 short:
 
 - After each sync run, the client follows the change feed from a revision
@@ -273,7 +273,7 @@ files are being synced nor map them to file IDs reliably.
 `.github/workflows/ci.yml` runs on
 pushes to `main`, tags `v*`, pull requests and on demand:
 
-- **App frontend**: tests, type check and build, then `server-app/scripts/package.sh`
+- **App frontend**: tests, type check and build, then `server_apps/personal_tags/scripts/package.sh`
   packs the app; uploaded as an artifact.
 - **App PHP**: syntax check on the oldest and newest PHP that Nextcloud 33
   supports (8.2 and 8.5), the Nextcloud coding standard, and the PHPUnit suite
@@ -315,7 +315,7 @@ The client itself is built and tested by the CI of its repository.
 
 This repository is licensed under AGPL-3.0-or-later
 ([`LICENSES/AGPL-3.0-or-later.txt`](../LICENSES/AGPL-3.0-or-later.txt)). The
-`desktop-client/` submodule is a separate repository under the desktop client's
+`tagscloud-desktop/` submodule is a separate repository under the desktop client's
 own license, GPL-2.0-or-later. Source files carry SPDX headers.
 
 ## Open questions

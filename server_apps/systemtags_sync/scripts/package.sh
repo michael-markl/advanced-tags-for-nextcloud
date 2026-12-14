@@ -15,7 +15,7 @@ trap 'rm -rf "$stage"' EXIT
 target="$stage/systemtags_sync"
 mkdir -p "$target"
 cp -R appinfo lib img README.md "$target/"
-cp ../LICENSES/AGPL-3.0-or-later.txt "$target/LICENSE"
+cp ../../LICENSES/AGPL-3.0-or-later.txt "$target/LICENSE"
 
 mkdir -p build
 archive="build/systemtags_sync-$version.tar.gz"

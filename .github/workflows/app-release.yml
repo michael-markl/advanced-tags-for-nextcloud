@@ -26,10 +26,10 @@ on:
   pull_request:
     paths:
       - .github/workflows/app-release.yml
-      - server-app/appinfo/info.xml
-      - server-app/scripts/package.sh
-      - systemtags-sync/appinfo/info.xml
-      - systemtags-sync/scripts/package.sh
+      - server_apps/personal_tags/appinfo/info.xml
+      - server_apps/personal_tags/scripts/package.sh
+      - server_apps/systemtags_sync/appinfo/info.xml
+      - server_apps/systemtags_sync/scripts/package.sh
 
 permissions:
   contents: read
@@ -72,8 +72,8 @@ jobs:
 
           for app in "${apps[@]}"; do
             case "$app" in
-              personal_tags) dir=server-app ;;
-              systemtags_sync) dir=systemtags-sync ;;
+              personal_tags) dir=server_apps/personal_tags ;;
+              systemtags_sync) dir=server_apps/systemtags_sync ;;
               *) fail "Unknown app $app." ;;
             esac
             version=$(sed -n 's:.*<version>\(.*\)</version>.*:\1:p' "$dir/appinfo/info.xml" | head -n 1)
@@ -105,8 +105,8 @@ jobs:
         id: app
         run: |
           case "$APP" in
-            personal_tags) dir=server-app ;;
-            systemtags_sync) dir=systemtags-sync ;;
+            personal_tags) dir=server_apps/personal_tags ;;
+            systemtags_sync) dir=server_apps/systemtags_sync ;;
           esac
           echo "dir=$dir" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v7
@@ -114,10 +114,10 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: server-app/package-lock.json
+          cache-dependency-path: server_apps/personal_tags/package-lock.json
       - name: Build the frontend
         if: matrix.app == 'personal_tags'
-        working-directory: server-app
+        working-directory: server_apps/personal_tags
         run: |
           npm ci
           npm run build
@@ -143,8 +143,8 @@ jobs:
           while IFS= read -r -d '' file; do php -l "$file" > /dev/null || fail "$file has a syntax error."; done \
             < <(find check -name '*.php' -print0)
           tar -tzf "$archive" | sed 's/^/  /'
-          mkdir -p ../dist
-          cp "$archive" ../dist/
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp "$archive" "$GITHUB_WORKSPACE/dist/"
       - uses: actions/upload-artifact@v7
         with:
           name: release-${{ matrix.app }}
@@ -174,8 +174,8 @@ jobs:
         run: |
           set -euo pipefail
           case "$APP" in
-            personal_tags) dir=server-app ;;
-            systemtags_sync) dir=systemtags-sync ;;
+            personal_tags) dir=server_apps/personal_tags ;;
+            systemtags_sync) dir=server_apps/systemtags_sync ;;
           esac
           info="$dir/appinfo/info.xml"
           version=$(sed -n 's:.*<version>\(.*\)</version>.*:\1:p' "$info" | head -n 1)

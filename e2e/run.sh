@@ -2,14 +2,14 @@
 # SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# Builds tagscloudcmd, the command-line client of Tagscloud, from the desktop-client submodule,
-# starts a Nextcloud server with the personal tags app in a container, and runs
+# Builds tagscloudcmd, the command-line client of Tagscloud, from the tagscloud-desktop
+# submodule, starts a Nextcloud server with both server apps in a container, and runs
 # test_desktop_client.py against it. Needs Docker
 # (or Podman with CONTAINER=podman) and python3 on a Linux host.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-CLIENT="$ROOT/desktop-client"
+CLIENT="$ROOT/tagscloud-desktop"
 CONTAINER=${CONTAINER:-docker}
 CLIENT_IMAGE=${CLIENT_IMAGE:-ghcr.io/nextcloud/continuous-integration-client-qt6:client-sid-6.10.2-4}
 SERVER_IMAGE=${SERVER_IMAGE:-nextcloud:33-apache}
@@ -23,7 +23,7 @@ NC_ADMIN_USER=bob
 NC_ADMIN_PASSWORD=e2e-Admin-Secret-Passw0rd
 
 if [ ! -f "$CLIENT/CMakeLists.txt" ]; then
-    echo "desktop-client is missing; run: git submodule update --init" >&2
+    echo "tagscloud-desktop is missing; run: git submodule update --init" >&2
     exit 1
 fi
 
@@ -57,8 +57,8 @@ echo "::group::Start Nextcloud"
     -e NEXTCLOUD_ADMIN_USER=admin \
     -e NEXTCLOUD_ADMIN_PASSWORD=e2e-Admin-Passw0rd \
     -e NEXTCLOUD_TRUSTED_DOMAINS=localhost \
-    -v "$ROOT/server-app:/var/www/html/custom_apps/personal_tags:ro" \
-    -v "$ROOT/systemtags-sync:/var/www/html/custom_apps/systemtags_sync:ro" \
+    -v "$ROOT/server_apps/personal_tags:/var/www/html/custom_apps/personal_tags:ro" \
+    -v "$ROOT/server_apps/systemtags_sync:/var/www/html/custom_apps/systemtags_sync:ro" \
     "$SERVER_IMAGE" >/dev/null
 for _ in $(seq 1 120); do
     if curl -fsS "http://localhost:$PORT/status.php" 2>/dev/null | grep -q '"installed":true'; then
