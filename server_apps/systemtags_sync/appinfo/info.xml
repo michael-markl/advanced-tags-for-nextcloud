@@ -10,7 +10,7 @@
 	<summary>Lets sync clients notice changes of system tags without listing every folder</summary>
 	<description><![CDATA[Changing the system tags of a file does not change any ETag, so sync clients cannot notice it. This app adds a second ETag per file and folder that changes when the system tags of the node or of anything below it change.
 
-The desktop client uses it to synchronize system tags with local file tags: Finder tags on macOS, `user.xdg.tags` on Linux.]]></description>
+[Tagscloud](https://github.com/michael-markl/tagscloud-desktop), an unofficial fork of the Nextcloud desktop client, uses it to synchronize system tags with local file tags as `shared/Name`: Finder tags on macOS, `user.xdg.tags` on Linux. After installing, run `occ systemtags_sync:repair` once.]]></description>
 	<version>0.1.0</version>
 	<licence>agpl</licence>
 	<author>Personal tags contributors</author>

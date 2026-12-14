@@ -1,80 +1,16 @@
-# Personal tags for Nextcloud: design
+<!--
+  - SPDX-FileCopyrightText: 2026 Personal tags contributors
+  - SPDX-License-Identifier: AGPL-3.0-or-later
+-->
 
-Status: draft for review.
+# Personal tags app: design
 
-Personal tags are labels on files that only their user sees, like Finder tags on macOS or
-`user.xdg.tags` on Linux. This project makes them available everywhere a
-user works with their Nextcloud files:
+The `personal_tags` app stores per-user file tags, adds them to the Files web interface and provides
+the API and change feed that clients sync against. The tag model and how the app fits with the
+desktop client are in [architecture.md](architecture.md); installing and configuring it in
+[admin.md](admin.md).
 
-- a **Nextcloud server app** (`server_apps/personal_tags/`, PHP and TypeScript)
-  stores the tags and adds them to the Files web interface;
-- **Tagscloud**, a fork of the Nextcloud desktop client (`tagscloud-desktop/` submodule, C++), keeps
-  the tags of synced files in step with the server on Linux and macOS, as part
-  of its sync runs.
-
-## Goals
-
-- Tags are **per user**: a user's tags are visible only to that user, also on
-  shared files.
-- In the Files web interface, a user can see and edit the tags of a file,
-  filter a folder listing by tag, open a view of all files with a given tag,
-  and get the list of their visible tags.
-- Tags set in Finder or a Linux file manager reach the server, and tags set
-  elsewhere reach the local files, without user action.
-- No tag is ever lost because of synchronization: a tag disappears only
-  because a user removed it somewhere.
-
-## Non-goals
-
-- Tag colors. Finder colors stay on the local file and are preserved, but they
-  are not synchronized.
-- Tags shared between users. Nextcloud's collaborative tags (system tags)
-  already cover that and are not touched.
-- Windows, and macOS File Provider (virtual files) mode, in the first version.
-  In File Provider mode macOS hands Finder tags to the File Provider extension
-  itself, so the integration belongs in that extension.
-- Nextcloud's legacy personal tags (`oc:tags`). They are not imported; the app
-  starts with no tags.
-
-## Overview
-
-```
- Finder / file manager                                   Files web interface
-          |  xattr                                                 |
-          v                                                        v
- +------------------+   HTTPS (OCS API)   +-----------------------------------+
- |  Nextcloud       | <-----------------> |  personal_tags server app         |
- |  desktop client  |                     |  - tag storage, change log        |
- +------------------+                     |  - OCS API, WebDAV property       |
-                                          |  - Files app: filter, view, tab   |
-                                          +-----------------------------------+
-```
-
-## Tag model
-
-- A tag is a non-empty string of at most 255 bytes of UTF-8, normalized to
-  Unicode NFC, without line breaks, NUL or commas. Commas are excluded because
-  `user.xdg.tags` on Linux is a comma-separated list.
-- Tags are **stored and synchronized case-sensitively**: `Work` and `work` are
-  different tags, and the client and the API always compare exactly. Only
-  search and display in the web interface can be made case-insensitive (see
-  "Case-insensitive search and display").
-- An assignment is a triple (user, file, tag). A file is identified by its
-  Nextcloud file ID, so tags follow a file through renames and moves.
-- A tag cannot start or end with whitespace: `user.xdg.tags` on Linux trims its
-  entries, and MySQL ignores trailing spaces when comparing. Whitespace is what
-  Qt's `QString::trimmed()` removes: ASCII whitespace, U+0085 and the Unicode
-  separators (such as U+00A0 and U+3000). Spaces inside a tag are allowed.
-- Local tags the server would reject, such as macOS tags with outer spaces,
-  stay local and are never sent (see "Desktop client").
-
-Finder may treat tag names case-insensitively in places, for example when
-suggesting existing tags. That doesn't change the model: whatever names end up
-in a file's attribute are synchronized as they are.
-
-## Server app
-
-### Storage
+## Storage
 
 | Table | Columns | Purpose |
 |---|---|---|
@@ -104,7 +40,7 @@ Because only the latest revision per file is kept, the change log stays as
 large as the number of tagged files, not the number of changes. A file whose
 last tag was removed keeps its row, so clients learn about the removal.
 
-### Change feed
+## Change feed
 
 `GET .../changes?since=<revision>&limit=<n>` returns the files whose tags
 changed after `since`, ordered by revision, each with its full current tag
@@ -119,7 +55,14 @@ on the user's counter, so they are committed in order.
 The feed covers the user's own tag data, also for files the user can no
 longer access; it never contains other users' data.
 
-### Push notifications
+Rows of files without tags may be purged after some time. A client whose
+`since` is older than the oldest purge gets `410 Gone` and does a full sync.
+
+The feed is what makes server-side changes visible to clients. Nextcloud does
+not change ETags when tags change, so the desktop client's normal change
+detection cannot see them; the app does not depend on it.
+
+## Push notifications
 
 When the [notify_push](https://github.com/nextcloud/notify_push) app is
 installed, the app also announces tag changes over its WebSocket, so clients
@@ -139,14 +82,7 @@ are not debounced.
   notify_push, so the app checks that it exists and stays a soft dependency.
   Without notify_push, clients rely on polling alone.
 
-Rows of files without tags may be purged after some time. A client whose
-`since` is older than the oldest purge gets `410 Gone` and does a full sync.
-
-The feed is what makes server-side changes visible to clients. Nextcloud does
-not change ETags when tags change, so the desktop client's normal change
-detection cannot see them; the app does not depend on it.
-
-### API
+## API
 
 OCS endpoints under `/ocs/v2.php/apps/personal_tags/api/v1`, all for the current
 user:
@@ -172,14 +108,14 @@ Every endpoint first checks that the user can access the file
 `404` otherwise, so the API never confirms that an inaccessible file exists.
 
 The app also adds a read-only WebDAV property,
-`{https://github.com/michael-markl/advanced-tags-for-nextcloud/ns/personal-tags}personal-tags`, holding the user's tags
-of a file as a JSON array, through a Sabre plugin registered in
-`appinfo/info.xml` (which requires the app type `dav`), with preloading for
-folder listings. The
-Files web interface reads tags through it. The app advertises its API version
+`{https://github.com/michael-markl/advanced-tags-for-nextcloud/ns/personal-tags}personal-tags`,
+holding the user's tags of a file as a JSON array, through a Sabre plugin
+registered in `appinfo/info.xml` (which requires the app type `dav`), with
+preloading for folder listings. The Files web interface reads tags through it;
+the desktop client does not use it. The app advertises its API version
 as a capability, which the desktop client checks.
 
-### Visible tags
+## Visible tags
 
 A tag is visible if at least one file the user can access has it. A user can
 lose access to a tagged file, for example when a share is removed, so the
@@ -192,7 +128,7 @@ the file cache, and change records of files without tags that are older than
 because access can come back (a share is restored, an external storage is
 reachable again).
 
-### Case-insensitive search and display
+## Case-insensitive search and display
 
 The setting **"Case-insensitive tag search and display"** controls how the web
 interface and its endpoints treat case. It never affects storage, the change
@@ -205,7 +141,7 @@ feed or synchronization.
 | | Setting off | Setting on |
 |---|---|---|
 | `GET /tags` | one entry per exact tag | one entry per case-folded tag, with all variants listed; shown under its most used variant (ties: the first in sort order); the count includes files with any variant |
-| `GET /tags/{tag}/files`, list filter, "Personal tags" view | files with exactly this tag | files with any variant of this tag |
+| `GET /tag-files`, list filter, "Personal tags" view | files with exactly this tag | files with any variant of this tag |
 | Sidebar tab | a file's tags as stored | a file's tags as stored; adding a tag that differs only in case from one the file already has is treated as already present |
 | Tag suggestions while typing | exact | variants grouped |
 
@@ -213,7 +149,7 @@ A file can carry two variants such as `Work` and `work`, for example when they
 were set on different devices. The setting only changes how they are found and
 grouped; both stay stored.
 
-### File lifecycle
+## File lifecycle
 
 - **Deleted files:** assignments stay while a file is in the trash bin, since
   it keeps its file ID and can be restored. A listener on cache removal
@@ -222,7 +158,7 @@ grouped; both stay stored.
   extended attributes, the desktop client uploads them like any other new tag.
 - **Users:** a listener removes all data of a deleted user.
 
-### Files web interface
+## Files web interface
 
 The app supports Nextcloud 33 and newer: Nextcloud 33 moved the Files app to
 `@nextcloud/files` 4 and Vue 3, whose filter and sidebar APIs differ from
@@ -249,77 +185,3 @@ Details:
   nothing. It is not shown on public share pages, since tags are personal.
 - Page sizes are at most 500: Nextcloud's dispatcher rejects a controller
   parameter named `limit` above 500 with an empty `400`.
-
-## Desktop client
-
-Tag synchronization is part of the desktop client's sync engine; the
-`tagscloud-desktop/` submodule's `doc/personal-tags.md` describes it in full. In
-short:
-
-- After each sync run, the client follows the change feed from a revision
-  stored per sync folder, reconciles each changed file three ways against a
-  per-file tag base in its sync database, and changes server tags with
-  additions and removals.
-- Remote changes start a sync through notify_push, or when the periodic ETag
-  check finds no change but the feed has one.
-- Each account has its own setting and status in the client's settings.
-
-A separate daemon next to the client was tried first and dropped: the client
-keeps its sync database exclusively locked, so a daemon can neither see which
-files are being synced nor map them to file IDs reliably.
-
-## Continuous integration
-
-`.github/workflows/ci.yml` runs on
-pushes to `main`, tags `v*`, pull requests and on demand:
-
-- **App frontend**: tests, type check and build, then `server_apps/personal_tags/scripts/package.sh`
-  packs the app; uploaded as an artifact.
-- **App PHP**: syntax check on the oldest and newest PHP that Nextcloud 33
-  supports (8.2 and 8.5), the Nextcloud coding standard, and the PHPUnit suite
-  against Nextcloud 33 and `master`, each on SQLite, PostgreSQL and MariaDB.
-- **Desktop client end-to-end test**: builds `tagscloudcmd` from the
-  submodule, starts Nextcloud 33 with the app in a container, and runs
-  `e2e/test_desktop_client.py` (see `e2e/run.sh`).
-- **CI passed**: succeeds only when every job above succeeded. It is the one
-  check that the branch rules of `main` require.
-
-The client itself is built and tested by the CI of its repository.
-
-## Security and privacy
-
-- All API endpoints check access to the file before reading or writing.
-- Tags of one user are never returned to another user, also not through
-  WebDAV properties on shared files.
-- The desktop client uses the account it already has; it changes only the
-  tag attributes of local files, never their content.
-
-## Testing
-
-- **Server app:** PHPUnit for storage, change feed, access checks and
-  controllers, including inaccessible files and purged revisions; Vitest for
-  the frontend; integration tests against a Nextcloud server in CI.
-- **Desktop client:** unit tests for the reconcile rules and tag encodings
-  (including colors on macOS), sync runs against an in-memory version of the
-  API, and the end-to-end test against a real server in this repository's CI.
-
-## Milestones
-
-1. Server app: storage, change feed and API, with tests (including exact tag
-   comparison on all supported databases). *Done.*
-2. Server app: Files web interface (property, filter, view, sidebar tab).
-   *Done.*
-3. Desktop client: tag synchronization in the sync engine, with tests and an
-   end-to-end test. *Done.*
-4. Desktop client: per-account setting and status. *Done.*
-
-## License
-
-This repository is licensed under AGPL-3.0-or-later
-([`LICENSES/AGPL-3.0-or-later.txt`](../LICENSES/AGPL-3.0-or-later.txt)). The
-`tagscloud-desktop/` submodule is a separate repository under the desktop client's
-own license, GPL-2.0-or-later. Source files carry SPDX headers.
-
-## Open questions
-
-- None at the moment.
