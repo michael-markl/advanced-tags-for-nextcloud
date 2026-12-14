@@ -10,18 +10,29 @@ Personal file tags for Nextcloud, synchronized with Finder tags on macOS and
   sync clients notice changes of system tags (the collaborative tags of the Files app) without
   listing every folder. The desktop client shows system tags locally as `shared/Name`. See
   [doc/systemtags-sync.md](doc/systemtags-sync.md).
-- [`desktop-client/`](https://github.com/michael-markl/nc-desktop/tree/claude/fervent-dijkstra-hoibhx)
-  (git submodule): the Nextcloud desktop client with personal tag synchronization
-  built into its sync engine, for Linux and macOS (C++, Qt). Its
-  [`doc/personal-tags.md`](https://github.com/michael-markl/nc-desktop/blob/claude/fervent-dijkstra-hoibhx/doc/personal-tags.md)
+- [`desktop-client/`](https://github.com/michael-markl/tagscloud-desktop)
+  (git submodule): Tagscloud, an unofficial fork of the Nextcloud desktop client with
+  personal and system tag synchronization built into its sync engine, for Linux and
+  macOS (C++, Qt). Downloads are on its
+  [releases page](https://github.com/michael-markl/tagscloud-desktop/releases). Its
+  [`doc/personal-tags.md`](https://github.com/michael-markl/tagscloud-desktop/blob/stable/doc/personal-tags.md)
   describes the client side. Clone with `git clone --recurse-submodules`, or run
   `git submodule update --init` in an existing clone.
+
+The submodule follows the client's `stable` branch and is pinned to a release tag. To
+move it to a newer release, for example `v35.0.5-tagscloud.3`:
+
+```sh
+git -C desktop-client fetch --tags origin
+git -C desktop-client checkout v35.0.5-tagscloud.3
+git add desktop-client
+```
 
 See [doc/design.md](doc/design.md) for the design.
 
 ## End-to-end test
 
-[`e2e/run.sh`](e2e/run.sh) builds `nextcloudcmd` from the `desktop-client`
+[`e2e/run.sh`](e2e/run.sh) builds `tagscloudcmd`, the command-line client of Tagscloud, from the `desktop-client`
 submodule, starts Nextcloud 33 with the app in a container, and runs
 [`e2e/test_desktop_client.py`](e2e/test_desktop_client.py): tags changed locally
 and on the server, merged, kept across downloads, and picked up by a second

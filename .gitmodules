@@ -1,4 +1,4 @@
 [submodule "desktop-client"]
 	path = desktop-client
-	url = https://github.com/michael-markl/nc-desktop.git
-	branch = claude/systemtags-sync
+	url = https://github.com/michael-markl/tagscloud-desktop.git
+	branch = stable
