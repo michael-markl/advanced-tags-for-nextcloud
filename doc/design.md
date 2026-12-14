@@ -281,6 +281,8 @@ pushes to `main`, tags `v*`, pull requests and on demand:
 - **Desktop client end-to-end test**: builds `tagscloudcmd` from the
   submodule, starts Nextcloud 33 with the app in a container, and runs
   `e2e/test_desktop_client.py` (see `e2e/run.sh`).
+- **CI passed**: succeeds only when every job above succeeded. It is the one
+  check that the branch rules of `main` require.
 
 The client itself is built and tested by the CI of its repository.
 
