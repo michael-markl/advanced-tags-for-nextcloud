@@ -5,7 +5,7 @@
 #   personal_tags-app    the personal tags app, ready to extract into a server's apps directory
 #   systemtags_sync-app  the system tags sync app, likewise
 #
-# Also runs the desktop client from the desktop-client submodule against a real server.
+# Also runs the Tagscloud desktop client from the desktop-client submodule against a real server.
 name: CI
 
 on:
@@ -176,7 +176,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: true
-      - name: Build nextcloudcmd, start Nextcloud with the app, and run the test
+      - name: Build tagscloudcmd, start Nextcloud with the app, and run the test
         env:
           E2E_WORKDIR: ${{ runner.temp }}/e2e
         run: e2e/run.sh

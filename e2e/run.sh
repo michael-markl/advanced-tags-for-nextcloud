@@ -2,8 +2,9 @@
 # SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# Builds nextcloudcmd from the desktop-client submodule, starts a Nextcloud server with the
-# personal tags app in a container, and runs test_desktop_client.py against it. Needs Docker
+# Builds tagscloudcmd, the command-line client of Tagscloud, from the desktop-client submodule,
+# starts a Nextcloud server with the personal tags app in a container, and runs
+# test_desktop_client.py against it. Needs Docker
 # (or Podman with CONTAINER=podman) and python3 on a Linux host.
 set -euo pipefail
 
@@ -26,13 +27,13 @@ if [ ! -f "$CLIENT/CMakeLists.txt" ]; then
     exit 1
 fi
 
-if [ ! -x "$BUILD_DIR/bin/nextcloudcmd" ]; then
-    echo "::group::Build nextcloudcmd"
+if [ ! -x "$BUILD_DIR/bin/tagscloudcmd" ]; then
+    echo "::group::Build tagscloudcmd"
     "$CONTAINER" run --rm -v "$CLIENT:$CLIENT" -w "$CLIENT" "$CLIENT_IMAGE" bash -c "
         set -e
         cmake -S . -B '$BUILD_DIR' -G Ninja -DCMAKE_BUILD_TYPE=Debug -DQT_MAJOR_VERSION=6 \
             -DBUILD_TESTING=OFF -DBUILD_UPDATER=OFF -DBUILD_SHELL_INTEGRATION=OFF
-        ninja -C '$BUILD_DIR' nextcloudcmd
+        ninja -C '$BUILD_DIR' nextcloudcmd  # the target of tagscloudcmd keeps the upstream name
         chown -R $(id -u):$(id -g) '$BUILD_DIR'"
     echo "::endgroup::"
 fi
@@ -94,5 +95,5 @@ echo "::endgroup::"
 
 mkdir -p "$WORKDIR"
 export NC_URL="http://localhost:$PORT" NC_USER NC_PASSWORD NC_ADMIN_USER NC_ADMIN_PASSWORD E2E_WORKDIR="$WORKDIR"
-export NEXTCLOUDCMD="$CONTAINER run --rm --network host --user $(id -u):$(id -g) -e HOME=/tmp -v $CLIENT:$CLIENT:ro -v $WORKDIR:$WORKDIR $CLIENT_IMAGE $BUILD_DIR/bin/nextcloudcmd"
+export TAGSCLOUDCMD="$CONTAINER run --rm --network host --user $(id -u):$(id -g) -e HOME=/tmp -v $CLIENT:$CLIENT:ro -v $WORKDIR:$WORKDIR $CLIENT_IMAGE $BUILD_DIR/bin/tagscloudcmd"
 python3 "$ROOT/e2e/test_desktop_client.py"
