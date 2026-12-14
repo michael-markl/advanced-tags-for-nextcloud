@@ -65,7 +65,7 @@ class SystemTagsEtagPluginTest extends IntegrationTestCase {
 		);
 	}
 
-	public function testThePropertiesAreServedUnderTheCurrentAndTheLegacyNamespace(): void {
+	public function testThePropertiesAreServedUnderTheAppNamespace(): void {
 		$alice = $this->createUser('alice');
 		$file = $this->userFolder($alice)->newFile('x.txt', 'x');
 		$this->assign($file, $this->createTag('work'));
@@ -78,8 +78,6 @@ class SystemTagsEtagPluginTest extends IntegrationTestCase {
 		$propFind = new PropFind('files/alice/x.txt', [
 			SystemTagsEtagPlugin::ETAG_PROPERTY,
 			SystemTagsEtagPlugin::HIDDEN_ETAG_PROPERTY,
-			SystemTagsEtagPlugin::LEGACY_ETAG_PROPERTY,
-			SystemTagsEtagPlugin::LEGACY_HIDDEN_ETAG_PROPERTY,
 		]);
 
 		$server->emit('propFind', [$propFind, $node]);
@@ -87,10 +85,8 @@ class SystemTagsEtagPluginTest extends IntegrationTestCase {
 		$expected = $this->values($file)['etag'];
 		$this->assertNotSame('', $expected);
 		$this->assertSame($expected, $propFind->get(SystemTagsEtagPlugin::ETAG_PROPERTY));
-		$this->assertSame($expected, $propFind->get(SystemTagsEtagPlugin::LEGACY_ETAG_PROPERTY));
-		// Alice is no admin, so neither namespace serves her the hidden value.
+		// Alice is no admin, so she does not get the hidden value.
 		$this->assertSame(404, $propFind->getStatus(SystemTagsEtagPlugin::HIDDEN_ETAG_PROPERTY));
-		$this->assertSame(404, $propFind->getStatus(SystemTagsEtagPlugin::LEGACY_HIDDEN_ETAG_PROPERTY));
 		$this->assertSame('st', $server->xml->namespaceMap[SystemTagsEtagPlugin::NS]);
 	}
 

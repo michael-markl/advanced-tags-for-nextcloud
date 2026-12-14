@@ -64,11 +64,6 @@ covers them, and clients compare both.
 
 The tags themselves come from core's `nc:system-tags` property in the same listing.
 
-The app serves the same properties under the namespace from before the repository was renamed,
-`https://github.com/michael-markl/personal-tags-for-nextcloud/ns/systemtags-sync`, because released
-Tagscloud clients still ask for it. That namespace is deprecated and will be dropped once a
-Tagscloud release uses the new one.
-
 ## Server app
 
 ### Data
