@@ -6,7 +6,7 @@
 export const APP_ID = 'personal_tags'
 
 /** XML namespace of the app's WebDAV properties. */
-export const DAV_NAMESPACE = 'https://github.com/michael-markl/personal-tags/ns'
+export const DAV_NAMESPACE = 'https://github.com/michael-markl/advanced-tags-for-nextcloud/ns/personal-tags'
 
 /** The WebDAV property with a file's tags as a JSON array. */
 export const DAV_PROPERTY = 'pt:personal-tags'

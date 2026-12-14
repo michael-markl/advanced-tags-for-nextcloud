@@ -172,7 +172,7 @@ Every endpoint first checks that the user can access the file
 `404` otherwise, so the API never confirms that an inaccessible file exists.
 
 The app also adds a read-only WebDAV property,
-`{https://github.com/michael-markl/personal-tags/ns}personal-tags`, holding the user's tags
+`{https://github.com/michael-markl/advanced-tags-for-nextcloud/ns/personal-tags}personal-tags`, holding the user's tags
 of a file as a JSON array, through a Sabre plugin registered in
 `appinfo/info.xml` (which requires the app type `dav`), with preloading for
 folder listings. The

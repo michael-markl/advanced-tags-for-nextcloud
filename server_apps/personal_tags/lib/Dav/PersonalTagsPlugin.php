@@ -25,7 +25,7 @@ use Sabre\DAV\ServerPlugin;
  * Folder listings load the tags of all children with one query.
  */
 class PersonalTagsPlugin extends ServerPlugin {
-	public const NS = 'https://github.com/michael-markl/personal-tags/ns';
+	public const NS = 'https://github.com/michael-markl/advanced-tags-for-nextcloud/ns/personal-tags';
 	public const TAGS_PROPERTY = '{' . self::NS . '}personal-tags';
 
 	/** @var array<int, list<string>> */
