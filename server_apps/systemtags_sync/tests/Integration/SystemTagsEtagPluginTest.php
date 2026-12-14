@@ -67,9 +67,10 @@ class SystemTagsEtagPluginTest extends IntegrationTestCase {
 
 	public function testThePropertiesAreServedUnderTheCurrentAndTheLegacyNamespace(): void {
 		$alice = $this->createUser('alice');
-		$this->loginAsUser($alice);
 		$file = $this->userFolder($alice)->newFile('x.txt', 'x');
 		$this->assign($file, $this->createTag('work'));
+		// After createTag, which logs in as admin.
+		$this->loginAsUser($alice);
 		$node = $this->createMock(SabreFile::class);
 		$node->method('getFileInfo')->willReturn($file);
 		$server = new SabreServer();
