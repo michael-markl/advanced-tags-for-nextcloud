@@ -143,8 +143,8 @@ jobs:
           while IFS= read -r -d '' file; do php -l "$file" > /dev/null || fail "$file has a syntax error."; done \
             < <(find check -name '*.php' -print0)
           tar -tzf "$archive" | sed 's/^/  /'
-          mkdir -p ../dist
-          cp "$archive" ../dist/
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp "$archive" "$GITHUB_WORKSPACE/dist/"
       - uses: actions/upload-artifact@v7
         with:
           name: release-${{ matrix.app }}
