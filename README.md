@@ -19,6 +19,13 @@ Personal file tags for Nextcloud, synchronized with Finder tags on macOS and
 
 See [doc/design.md](doc/design.md) for the design.
 
+## Releases
+
+The two apps are released separately, each with the version in its `appinfo/info.xml`. To
+release one, raise that version on `main`, wait for CI, then run the "App release" workflow
+in the Actions tab and pick the app. It builds the archive, checks it, and creates the tag
+`<app>-v<version>` with a GitHub release that holds the archive and its checksum.
+
 ## End-to-end test
 
 [`e2e/run.sh`](e2e/run.sh) builds `nextcloudcmd` from the `desktop-client`
