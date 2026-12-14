@@ -47,7 +47,7 @@ Capability, per requesting user:
 - `hidden-tags` is true for admins, who can see and assign hidden tags.
 
 WebDAV properties on every node below `remote.php/dav/files/<user>/`, namespace
-`https://github.com/michael-markl/personal-tags-for-nextcloud/ns/systemtags-sync` (prefix `st`):
+`https://github.com/michael-markl/advanced-tags-for-nextcloud/ns/systemtags-sync` (prefix `st`):
 
 | Property | Changes when |
 | --- | --- |

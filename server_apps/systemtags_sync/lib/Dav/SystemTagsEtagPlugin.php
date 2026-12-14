@@ -30,7 +30,7 @@ use Sabre\DAV\ServerPlugin;
  * mounts below it combines its value with theirs, like core's normal ETag.
  */
 class SystemTagsEtagPlugin extends ServerPlugin {
-	public const NS = 'https://github.com/michael-markl/personal-tags-for-nextcloud/ns/systemtags-sync';
+	public const NS = 'https://github.com/michael-markl/advanced-tags-for-nextcloud/ns/systemtags-sync';
 	public const ETAG_PROPERTY = '{' . self::NS . '}systemtags-etag';
 	public const HIDDEN_ETAG_PROPERTY = '{' . self::NS . '}hidden-systemtags-etag';
 

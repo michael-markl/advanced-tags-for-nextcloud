@@ -9,12 +9,16 @@ declare(strict_types=1);
 
 namespace OCA\SystemTagsSync\Tests\Integration;
 
+use OCA\DAV\Connector\Sabre\File as SabreFile;
 use OCA\SystemTagsSync\Dav\SystemTagsEtagPlugin;
+use OCP\Files\File;
 use OCP\Files\Mount\IMountManager;
 use OCP\IGroupManager;
 use OCP\IUserSession;
 use OCP\Server;
 use PHPUnit\Framework\Attributes\Group;
+use Sabre\DAV\PropFind;
+use Sabre\DAV\Server as SabreServer;
 
 #[Group('DB')]
 class SystemTagsEtagPluginTest extends IntegrationTestCase {
@@ -60,6 +64,42 @@ class SystemTagsEtagPluginTest extends IntegrationTestCase {
 			$this->plugin()->valueFor($this->userFolder($bob), false),
 			$this->plugin()->valueFor($this->userFolder($bob), false),
 		);
+	}
+
+	public function testTheHiddenEtagIsServedToAdminsOnly(): void {
+		$alice = $this->createUser('alice');
+		$file = $this->userFolder($alice)->newFile('x.txt', 'x');
+		$this->assign($file, $this->createTag('work'));
+		$this->assign($file, $this->createTag('retention', false));
+		$values = $this->values($file);
+		$this->assertNotSame('', $values['etag']);
+		$this->assertNotSame('', $values['hidden']);
+
+		$this->loginAsUser($alice);
+		$asAlice = $this->propFind($file);
+		$this->assertSame($values['etag'], $asAlice->get(SystemTagsEtagPlugin::ETAG_PROPERTY));
+		$this->assertSame(404, $asAlice->getStatus(SystemTagsEtagPlugin::HIDDEN_ETAG_PROPERTY));
+
+		$this->loginAsUser('admin');
+		$asAdmin = $this->propFind($file);
+		$this->assertSame($values['etag'], $asAdmin->get(SystemTagsEtagPlugin::ETAG_PROPERTY));
+		$this->assertSame($values['hidden'], $asAdmin->get(SystemTagsEtagPlugin::HIDDEN_ETAG_PROPERTY));
+	}
+
+	/**
+	 * Asks for both properties of the file through a WebDAV server, as the session user.
+	 */
+	private function propFind(File $file): PropFind {
+		$node = $this->createMock(SabreFile::class);
+		$node->method('getFileInfo')->willReturn($file);
+		$server = new SabreServer();
+		$this->plugin()->initialize($server);
+		$propFind = new PropFind('files/' . $file->getName(), [
+			SystemTagsEtagPlugin::ETAG_PROPERTY,
+			SystemTagsEtagPlugin::HIDDEN_ETAG_PROPERTY,
+		]);
+		$server->emit('propFind', [$propFind, $node]);
+		return $propFind;
 	}
 
 	private function plugin(): SystemTagsEtagPlugin {
