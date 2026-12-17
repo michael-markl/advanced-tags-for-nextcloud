@@ -173,10 +173,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
+      # The submodule's recorded commit picks the Tagscloud release; its contents are not needed.
       - uses: actions/checkout@v7
-        with:
-          submodules: true
-      - name: Build tagscloudcmd, start Nextcloud with the app, and run the test
+      - name: Download Tagscloud, start Nextcloud with the apps, and run the test
         env:
           E2E_WORKDIR: ${{ runner.temp }}/e2e
         run: e2e/run.sh
