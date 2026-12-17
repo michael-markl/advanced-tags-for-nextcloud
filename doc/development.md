@@ -45,8 +45,8 @@ What the suites cover:
 
 ## End-to-end test
 
-[`e2e/run.sh`](../e2e/run.sh) gets `tagscloudcmd`, the command-line client of Tagscloud, for the
-commit of `tagscloud-desktop`, starts Nextcloud 33 with both apps in a container, and runs
+[`e2e/run.sh`](../e2e/run.sh) downloads the Tagscloud release that `tagscloud-desktop` points at,
+starts Nextcloud 33 with both apps in a container, and runs
 [`e2e/test_desktop_client.py`](../e2e/test_desktop_client.py):
 
 - personal tags changed locally and on the server, merged, kept across downloads, and picked up by
@@ -57,11 +57,10 @@ commit of `tagscloud-desktop`, starts Nextcloud 33 with both apps in a container
 
 It needs Docker (or `CONTAINER=podman`), curl and python3 on Linux.
 
-`tagscloudcmd` comes from the Tagscloud release whose tag points at the submodule's commit: the
-script downloads its AppImage into `e2e/.tagscloud/`, checks it against the release's
-`SHA256SUMS.txt` and runs `tagscloudcmd` from the extracted AppImage. Without such a release, or if
-its AppImage has no `tagscloudcmd`, the script builds it from the submodule in a container, as
-`TAGSCLOUD_FROM=source` always does. `TAGSCLOUD_FROM=release` fails instead of building.
+The submodule has to point at a release tag from `v35.0.6-tagscloud.1` on, whose AppImage includes
+the command-line client `tagscloudcmd`. The script downloads that AppImage into `e2e/.tagscloud/`,
+checks it against the release's `SHA256SUMS.txt`, extracts it and runs `AppRun cmd`. To test an
+unreleased client, release it first.
 
 ## Continuous integration
 
