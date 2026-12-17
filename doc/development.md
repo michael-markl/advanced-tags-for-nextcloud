@@ -79,3 +79,20 @@ one, raise that version on `main`, wait for CI, then run the "App release" workf
 checks it, and creates the tag `<app>-v<version>` with a GitHub release that holds the archive and
 its checksum. Pull requests that touch the packaging run the same build and checks without
 releasing.
+
+### App Store signing
+
+The workflow assumes, per app:
+
+- the app's certificate from Nextcloud in `certificates/<app>.crt`. Both apps have one, issued
+  through [nextcloud/app-certificate-requests](https://github.com/nextcloud/app-certificate-requests);
+- the matching private key, unencrypted, in the repository secret `<APP>_SIGNING_KEY`, for
+  example `SYSTEMTAGS_SYNC_SIGNING_KEY`.
+
+It then checks that the key belongs to the certificate and adds `<archive>.sig` to the release:
+the signature over the archive that the App Store asks for when a release is uploaded. Dry runs
+sign as well; pull requests do not. An app without a certificate is released unsigned. Uploading
+to the App Store is not part of the workflow.
+
+How to get a certificate and publish a release is described in the
+[App Store developer documentation](https://nextcloudappstore.readthedocs.io/en/latest/developer.html).
