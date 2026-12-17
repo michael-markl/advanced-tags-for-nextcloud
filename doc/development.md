@@ -84,7 +84,8 @@ releasing.
 
 The workflow assumes, per app:
 
-- the app's certificate from Nextcloud in `certificates/<app>.crt`;
+- the app's certificate from Nextcloud in `certificates/<app>.crt`. Both apps have one, issued
+  through [nextcloud/app-certificate-requests](https://github.com/nextcloud/app-certificate-requests);
 - the matching private key, unencrypted, in the repository secret `<APP>_SIGNING_KEY`, for
   example `SYSTEMTAGS_SYNC_SIGNING_KEY`.
 
