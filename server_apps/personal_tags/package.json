@@ -1,6 +1,6 @@
 {
 	"name": "personal_tags",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"private": true,
 	"description": "Personal file tags for Nextcloud",
 	"license": "AGPL-3.0-or-later",
