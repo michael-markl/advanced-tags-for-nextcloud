@@ -132,7 +132,7 @@ plain value otherwise. The hidden property is only answered for admins.
 
 Tagscloud uses this contract to synchronize system tags as local `shared/` and `hidden/` tags; see
 [architecture.md](architecture.md#tags-on-the-computer) for the local form and
-[Tagscloud's doc/personal-tags.md](https://github.com/michael-markl/tagscloud-desktop/blob/stable/doc/personal-tags.md#system-tags)
+[Tagscloud's doc/tag-synchronization.md](https://github.com/michael-markl/tagscloud-desktop/blob/stable/doc/tag-synchronization.md#system-tags)
 for change detection, reconciling, writes and the settings.
 
 ## Tests

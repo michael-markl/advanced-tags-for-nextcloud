@@ -37,7 +37,7 @@ Tags for Nextcloud files that reach the desktop:
 | [doc/personal-tags.md](doc/personal-tags.md) | Design of the `personal_tags` app: storage, change feed, API, web interface |
 | [doc/systemtags-sync.md](doc/systemtags-sync.md) | Design of the `systemtags_sync` app and its contract for clients |
 | [doc/development.md](doc/development.md) | Building, testing, CI and releases |
-| [Tagscloud's `doc/personal-tags.md`](https://github.com/michael-markl/tagscloud-desktop/blob/stable/doc/personal-tags.md) | How the desktop client synchronizes tags |
+| [Tagscloud's `doc/tag-synchronization.md`](https://github.com/michael-markl/tagscloud-desktop/blob/stable/doc/tag-synchronization.md) | How the desktop client synchronizes tags |
 
 ## License
 
