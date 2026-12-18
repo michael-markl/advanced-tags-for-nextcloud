@@ -27,7 +27,7 @@ web interface and in the file manager of a computer that syncs the files.
 | --- | --- | --- |
 | `personal_tags` | Stores personal tags, shows them in the Files web interface, and provides the API and change feed clients sync against. | [personal-tags.md](personal-tags.md) |
 | `systemtags_sync` | Adds an ETag for system tags to every file and folder, so clients notice tag changes without listing every folder. Tags themselves are stored and changed by Nextcloud. | [systemtags-sync.md](systemtags-sync.md) |
-| Tagscloud | A fork of the Nextcloud desktop client whose sync engine keeps local tags in step with both kinds of server tags, on Linux and macOS. | [Tagscloud's doc/personal-tags.md](https://github.com/michael-markl/tagscloud-desktop/blob/stable/doc/personal-tags.md) |
+| Tagscloud | A fork of the Nextcloud desktop client whose sync engine keeps local tags in step with both kinds of server tags, on Linux and macOS. | [Tagscloud's doc/tag-synchronization.md](https://github.com/michael-markl/tagscloud-desktop/blob/stable/doc/tag-synchronization.md) |
 
 ## Goals
 
